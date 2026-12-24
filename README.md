@@ -12,9 +12,9 @@ sequenceDiagram
     participant Car as Assistant in the car
     participant Bot as Bot in the cloud
     participant Web as Your storage
-    You->>Car: "Ask my bot for the open orders and show them"
+    You->>Car: "Ask my bot for issue 42 in my private repo and show it"
     Car->>Bot: passes the request on
-    Bot->>Bot: gets the data with its own credentials
+    Bot->>Bot: reads the issue with its own GitHub token
     Bot->>Web: uploads the page, valid for one hour
     Bot-->>Car: returns the address
     Car->>Web: opens it in the browser
@@ -35,10 +35,10 @@ but the address, so any assistant that can open a web page will do.
   upload key
 
 ```console
-$ handoff.py put orders.md --ttl 1h
+$ handoff.py put issue-42.md --ttl 1h
 https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
 $ handoff.py get https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
-# Open orders …
+# Issue 42: Login fails after an update …
 ```
 
 `put` turns Markdown into one self-contained page without scripts. The original
@@ -115,8 +115,8 @@ the machine where you ran `make key`, no variables are needed.
 skills.
 
 The assistant in the car needs no installation. Ask it in one sentence, for
-example: "Ask my bot for the open orders as a page, and open the address it
-returns in the browser."
+example: "Ask my bot for issue 42 in my private repo as a page, and open the
+address it returns in the browser."
 
 In a Tesla, Grok can open web pages by voice. Not a Tesla App describes how, and
 what the car needs for it:
