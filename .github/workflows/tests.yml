@@ -33,10 +33,15 @@ jobs:
               "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
               --jq '.[] | .filename, .previous_filename // empty')" ;;
           push)
-            # The compare API lists at most 300 files; a bigger push runs.
-            FILES="$(gh api \
-              "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.sha }}" \
-              --jq 'if (.files | length) < 300 then .files[] | .filename, .previous_filename // empty else "*" end')" ;;
+            if [[ "${{ github.event.before }}" =~ ^0+$ ]]; then
+              # The first push to a branch has nothing to compare with.
+              FILES='*'
+            else
+              # The compare API lists at most 300 files; a bigger push runs.
+              FILES="$(gh api \
+                "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.sha }}" \
+                --jq 'if (.files | length) < 300 then .files[] | .filename, .previous_filename // empty else "*" end')"
+            fi ;;
           *)
             FILES='*' ;;
         esac
