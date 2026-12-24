@@ -24,8 +24,9 @@ sequenceDiagram
 The credentials for the data stay with the bot. The receiving side needs nothing
 but the address, so any assistant that can open a web page will do.
 
-> **Status:** the program is tested against a simulated storage only. Uploading
-> to Azure and opening the page from an in-car assistant are not confirmed yet.
+> **Status:** uploading to Azure, the expiry and the limits of the upload key are
+> tested against a real storage account. Opening the page from an in-car
+> assistant is not confirmed yet.
 
 ## What is in here
 
