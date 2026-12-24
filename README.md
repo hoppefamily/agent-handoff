@@ -1,0 +1,134 @@
+# agent-handoff
+
+Lets one AI agent publish a result as a web page that deletes itself, so that
+another assistant can show it in a browser. You run it on storage of your own.
+
+The case it was made for: you talk to the assistant in your car. It has a screen
+with a browser, but not your data. A bot in the cloud has the data, but no screen.
+
+```mermaid
+sequenceDiagram
+    participant You
+    participant Car as Assistant in the car
+    participant Bot as Bot in the cloud
+    participant Web as Your storage
+    You->>Car: "Ask my bot for the open orders and show them"
+    Car->>Bot: passes the request on
+    Bot->>Bot: gets the data with its own credentials
+    Bot->>Web: uploads the page, valid for one hour
+    Bot-->>Car: returns the address
+    Car->>Web: opens it in the browser
+    Note over Web: the page deletes itself
+```
+
+The credentials for the data stay with the bot. The receiving side needs nothing
+but the address, so any assistant that can open a web page will do.
+
+> **Status:** the program is tested against a simulated storage only. Uploading
+> to Azure and opening the page from an in-car assistant are not confirmed yet.
+
+## What is in here
+
+- [skills/handoff](skills/handoff/SKILL.md): the skill, with the program inside
+- [terraform](terraform/main.tf): the Azure storage behind it
+- [scripts/new-upload-key.sh](scripts/new-upload-key.sh): issues and revokes the
+  upload key
+
+```console
+$ handoff.py put orders.md --ttl 1h
+https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
+$ handoff.py get https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
+# Open orders …
+```
+
+`put` turns Markdown into one self-contained page without scripts. The original
+Markdown is embedded, and `get` returns exactly that. A finished `.html` file is
+uploaded unchanged.
+
+## Before you use it
+
+**Everyone who has the address can read the page.** There is no login. The name
+carries 128 random bits and the storage cannot be listed, so an address cannot be
+guessed, but it can be forwarded, and every assistant that passes it on sees it.
+Do not publish passwords, keys, or data that you may not disclose.
+
+**The upload key** can only create new files. It cannot read, list, overwrite or
+delete.
+
+**Expiry:** every upload carries its own, one minute to 24 hours. A lifecycle
+rule also deletes everything under `h/` after a day, in case another program
+uploads without one.
+
+## Set up the storage
+
+Needs an Azure subscription,
+[Terraform](https://developer.hashicorp.com/terraform/install) or OpenTofu
+(`make apply TF=tofu`), the Azure CLI, `jq` and
+[uv](https://docs.astral.sh/uv/).
+
+```bash
+az login
+make apply   # shows the plan and asks before creating anything
+make key     # writes ~/.config/agent-handoff/config.json
+```
+
+The default region is `germanywestcentral`. For another one, create
+`terraform/terraform.tfvars` with `location = "eastus"`.
+
+The Terraform state stays in `terraform/` on your machine. It holds the storage
+account's key, so git ignores it. Do not share it.
+
+The upload key is valid for a year. `make key` issues a new one and revokes all
+earlier ones at once, so every agent then needs the new value.
+
+### Why Azure
+
+It accepts an expiry with each upload, to the millisecond, provided the account
+has a hierarchical namespace. AWS S3 has none per file: its lifecycle rules count
+in whole days.
+
+## Give it to an agent
+
+Every agent that publishes needs these environment variables. The first contains
+the key: store it as a secret, not in the skill or a chat.
+
+| Variable | Value |
+| --- | --- |
+| `HANDOFF_UPLOAD_URL` | `upload_url` from `config.json` |
+| `HANDOFF_WEB_URL` | `web_url` from `config.json` |
+| `HANDOFF_TIMEZONE` | optional, for the time on the page, such as `Europe/Berlin`; the default is UTC |
+
+Its network must allow `*.blob.core.windows.net`.
+
+**Grok Bot**: store the variables as secrets, then paste this into a chat with
+the bot:
+
+```text
+Download https://raw.githubusercontent.com/hoppefamily/agent-handoff/main/skills/handoff/SKILL.md
+with curl and save its content, unchanged, as a skill named handoff.
+```
+
+**Claude Code**: `make install-skill` links the skill into `~/.claude/skills`. On
+the machine where you ran `make key`, no variables are needed.
+
+**Other agents**: copy the folder `skills/handoff` to where the agent looks for
+skills.
+
+The assistant in the car needs no installation. Ask it in one sentence, for
+example: "Ask my bot for the open orders as a page, and open the address it
+returns in the browser."
+
+In a Tesla, Grok can open web pages by voice. Not a Tesla App describes how, and
+what the car needs for it:
+[How to Use Grok to Load a Website and Read Articles in Your Tesla](https://www.notateslaapp.com/news/4745/how-to-use-grok-to-load-a-website-and-read-an-article-to-you).
+
+## Development
+
+```bash
+make venv
+make lint type test deadcode licenses
+make tf-check
+```
+
+See [docs/ci-cd.md](docs/ci-cd.md) for what CI checks and
+[CONTRIBUTING.md](CONTRIBUTING.md) for pull requests. Licence: Apache 2.0.

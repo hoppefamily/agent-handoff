@@ -1,0 +1,45 @@
+[project]
+name = "agent-handoff"
+version = "0.0.0"
+requires-python = ">=3.14,<3.15"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+
+[dependency-groups]
+# Development tooling, locked in uv.lock and pinned exactly: with a range, CI
+# would install each new release on its own and a tool's breaking change would
+# fail an unrelated pull request. Dependabot proposes each release. ruff, mypy
+# and vulture carry the same versions as their hooks in
+# .pre-commit-config.yaml.
+dev = [
+  "ruff==0.17.8",
+  "mypy==2.5.0",
+  "vulture==2.16",
+  "pytest==9.2.0",
+  # What the script declares for itself in its header; the tests import it.
+  "markdown-it-py==4.4.0",
+  "tzdata",
+  "pip-licenses==5.5.5",
+  # The uv that CI installs: setup-uv reads it from uv.lock (version-file),
+  # so Dependabot moves it like any other locked package.
+  "uv==0.14.0",
+]
+
+[tool.vulture]
+# Deliberately without tests/: a function whose only caller is its own test
+# then has no caller at all and gets reported.
+paths = ["skills", "vulture_whitelist.py"]
+# 60, because that is where vulture reports an unused *function*. At 80 it
+# only states what it is certain of -- unused imports, unreachable code, dead
+# variables -- and ruff already catches most of that, so a gate at 80 lets an
+# uncalled function straight through. Tried and measured, not assumed.
+min_confidence = 60
+sort_by_size = true
+
+[tool.uv]
+# The program is a single script inside the skill; nothing is built.
+package = false
+# uv resolves only files that have been public for three days, so a hijacked
+# release is usually pulled before it can reach the lock. Dependabot waits the
+# same three days before it proposes an update (.github/dependabot.yml).
+exclude-newer = "3 days"

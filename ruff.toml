@@ -1,0 +1,11 @@
+line-length = 100
+target-version = "py314"
+
+# The program runs on whatever machine an agent has, not on the project's Python.
+# Without this, ruff rewrites it into syntax that only 3.14 reads.
+[per-file-target-version]
+"skills/**" = "py311"
+
+[lint.per-file-ignores]
+# A vulture whitelist is a list of names written as bare expressions.
+"vulture_whitelist.py" = ["B018", "F821"]

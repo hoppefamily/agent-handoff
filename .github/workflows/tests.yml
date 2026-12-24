@@ -1,0 +1,72 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pytest:
+    # GitHub-hosted only. A public repository must never run on a self-hosted
+    # runner: a pull request from a fork would execute its code there.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+    # Decided here, not with paths: on the trigger: a required check whose
+    # workflow never starts leaves a pull request pending for good. A change
+    # the test suite does not read reports green in seconds.
+    - name: Decide whether the suite needs to run
+      id: relevant
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        # What the test suite reads: the skill, the tests, and the
+        # dependencies and config that install and configure pytest.
+        PATTERN='^(skills/|tests/|pyproject\.toml|pytest\.ini|uv\.lock|\.github/workflows/tests\.yml)'
+        case "${{ github.event_name }}" in
+          pull_request)
+            FILES="$(gh api --paginate \
+              "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+              --jq '.[] | .filename, .previous_filename // empty')" ;;
+          push)
+            # The compare API lists at most 300 files; a bigger push runs.
+            FILES="$(gh api \
+              "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.sha }}" \
+              --jq 'if (.files | length) < 300 then .files[] | .filename, .previous_filename // empty else "*" end')" ;;
+          *)
+            FILES='*' ;;
+        esac
+        # No grep -q: grep reads all its input, so nothing upstream dies of
+        # SIGPIPE, and the files that start the run land in the log.
+        if [ "$FILES" = '*' ] || printf '%s\n' "$FILES" | grep -E "$PATTERN"; then
+          echo "run=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "Touches nothing the test suite reads; reporting green without running it."
+          echo "run=false" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      if: steps.relevant.outputs.run == 'true'
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      if: steps.relevant.outputs.run == 'true'
+      with:
+        python-version: '3.14'
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      if: steps.relevant.outputs.run == 'true'
+      with:
+        # The uv locked in uv.lock (dev group), which Dependabot moves.
+        # Without it setup-uv fetches the newest uv on every run.
+        version-file: uv.lock
+    # Tests what is locked: --locked fails on a uv.lock that no longer matches
+    # pyproject.toml, instead of quietly resolving something else.
+    - name: Install from uv.lock
+      if: steps.relevant.outputs.run == 'true'
+      run: uv sync --locked
+    - name: Tests
+      if: steps.relevant.outputs.run == 'true'
+      run: .venv/bin/python -m pytest
