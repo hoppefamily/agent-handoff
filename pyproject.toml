@@ -19,7 +19,7 @@ dev = [
   # What the script declares for itself in its header; the tests import it.
   "markdown-it-py==4.4.0",
   "tzdata",
-  "pip-licenses==5.5.5",
+  "pip-licenses==6.0.2",
   # The uv that CI installs: setup-uv reads it from uv.lock (version-file),
   # so Dependabot moves it like any other locked package.
   "uv==0.14.0",
