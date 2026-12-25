@@ -24,9 +24,8 @@ sequenceDiagram
 The credentials for the data stay with the bot. The receiving side needs nothing
 but the address, so any assistant that can open a web page will do.
 
-> **Status:** uploading to Azure, the expiry and the limits of the upload key are
-> tested against a real storage account. Opening the page from an in-car
-> assistant is not confirmed yet.
+> **Status:** works with Grok in a Tesla and a Grok Bot. The expiry and the limits
+> of the upload key are tested against a real Azure storage account.
 
 ## What is in here
 
