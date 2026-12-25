@@ -3,16 +3,19 @@
 #
 # The key is a SAS bound to a stored access policy, so deleting the policy
 # revokes it. It may create files in $web and do nothing else: not read, list,
-# overwrite or delete. It is made here and not in Terraform so that it does not
-# end up in the state file.
+# overwrite or delete.
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
 umask 077
 
 config_dir="$HOME/.config/agent-handoff"
-account="$("${TF:-terraform}" -chdir=terraform output -raw storage_account_name)"
-web_url="$("${TF:-terraform}" -chdir=terraform output -raw web_url)"
+group="${HANDOFF_RESOURCE_GROUP:-agent-handoff}"
+account="$(az storage account list -g "$group" --query "[?starts_with(name, 'handoff')].name" -o tsv)"
+if [ -z "$account" ]; then
+  echo "No storage account in resource group $group; run 'make setup' first." >&2
+  exit 1
+fi
+web_url="$(az storage account show -n "$account" -g "$group" --query primaryEndpoints.web -o tsv)"
 
 # az reads both from the environment; as arguments they would show up in ps.
 AZURE_STORAGE_KEY="$(az storage account keys list --account-name "$account" --query '[0].value' -o tsv)"
@@ -25,7 +28,7 @@ for old in $old_policies; do
 done
 
 policy="upload-$(date -u +%Y%m%d%H%M%S)"
-expiry="$(python3 -c 'from datetime import UTC, datetime, timedelta; print((datetime.now(UTC) + timedelta(days=365)).strftime("%Y-%m-%dT%H:%MZ"))')"
+expiry="$(python3 -c 'from datetime import datetime, timedelta, timezone; print((datetime.now(timezone.utc) + timedelta(days=365)).strftime("%Y-%m-%dT%H:%MZ"))')"
 az storage container policy create -c '$web' -n "$policy" --permissions c --expiry "$expiry" -o none
 sas="$(az storage container generate-sas -n '$web' --policy-name "$policy" --https-only -o tsv)"
 

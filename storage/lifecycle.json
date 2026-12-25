@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {
+      "name": "delete-handoffs-after-one-day",
+      "enabled": true,
+      "type": "Lifecycle",
+      "definition": {
+        "filters": { "blobTypes": ["blockBlob"], "prefixMatch": ["$web/h/"] },
+        "actions": {
+          "baseBlob": { "delete": { "daysAfterCreationGreaterThan": 1 } }
+        }
+      }
+    }
+  ]
+}

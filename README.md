@@ -31,7 +31,7 @@ but the address, so any assistant that can open a web page will do.
 ## What is in here
 
 - [skills/handoff](skills/handoff/SKILL.md): the skill, with the program inside
-- [terraform](terraform/main.tf): the Azure storage behind it
+- [scripts/setup.sh](scripts/setup.sh): creates the Azure storage behind it
 - [scripts/new-upload-key.sh](scripts/new-upload-key.sh): issues and revokes the
   upload key
 
@@ -62,25 +62,25 @@ uploads without one.
 
 ## Set up the storage
 
-Needs an Azure subscription,
-[Terraform](https://developer.hashicorp.com/terraform/install) or OpenTofu
-(`make apply TF=tofu`), the Azure CLI, `jq` and
-[uv](https://docs.astral.sh/uv/).
+Needs an Azure subscription, the
+[Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), `jq`,
+`openssl` and Python 3.
 
 ```bash
 az login
-make apply   # shows the plan and asks before creating anything
-make key     # writes ~/.config/agent-handoff/config.json
+make setup   # creates the storage, writes ~/.config/agent-handoff/config.json
 ```
 
-The default region is `germanywestcentral`. For another one, create
-`terraform/terraform.tfvars` with `location = "eastus"`.
-
-The Terraform state stays in `terraform/` on your machine. It holds the storage
-account's key, so git ignores it. Do not share it.
+It creates one resource group, `agent-handoff`, with one storage account in it, in
+the subscription that `az account show` reports. The default region is
+`germanywestcentral`; for another one, run `HANDOFF_LOCATION=eastus make setup`.
+Running it again changes nothing that works, and keeps the upload key.
 
 The upload key is valid for a year. `make key` issues a new one and revokes all
 earlier ones at once, so every agent then needs the new value.
+
+To remove everything, including pages that have not expired yet:
+`az group delete -n agent-handoff`.
 
 ### Why Azure
 
@@ -110,7 +110,7 @@ with curl and save its content, unchanged, as a skill named handoff.
 ```
 
 **Claude Code**: `make install-skill` links the skill into `~/.claude/skills`. On
-the machine where you ran `make key`, no variables are needed.
+the machine where you ran `make setup`, no variables are needed.
 
 **Other agents**: copy the folder `skills/handoff` to where the agent looks for
 skills.
@@ -128,7 +128,6 @@ what the car needs for it:
 ```bash
 make venv
 make lint type test deadcode licenses
-make tf-check
 ```
 
 See [docs/ci-cd.md](docs/ci-cd.md) for what CI checks and

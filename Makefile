@@ -1,4 +1,4 @@
-.PHONY: venv fmt lint type test unit deadcode licenses tf-check plan apply key install-skill
+.PHONY: venv fmt lint type test unit deadcode licenses setup key install-skill
 
 VENV=.venv
 PY=$(VENV)/bin/python
@@ -34,19 +34,9 @@ unit:
 
 test: unit
 
-TF ?= terraform
-export TF
-
-# Formatting and validity, without access to Azure.
-tf-check:
-	$(TF) -chdir=terraform fmt -check
-	$(TF) -chdir=terraform init -backend=false -input=false
-	$(TF) -chdir=terraform validate
-
-# Both use the subscription that `az account show` reports.
-plan apply:
-	$(TF) -chdir=terraform init -input=false
-	ARM_SUBSCRIPTION_ID="$$(az account show --query id -o tsv)" $(TF) -chdir=terraform $@
+# Creates the storage and the first upload key; safe to run again.
+setup:
+	scripts/setup.sh
 
 # A new upload key for this machine; revokes every earlier one.
 key:
