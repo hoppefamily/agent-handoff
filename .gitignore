@@ -35,10 +35,3 @@ htmlcov/
 
 # Local data examples
 # data/
-
-# Terraform: the state holds the storage account key
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
-*.tfvars

@@ -46,8 +46,9 @@ speaks about code that was already in the tree.
 not among the scanned paths in `[tool.vulture]`, so a function whose only
 caller is its own test counts as uncalled. See `make deadcode`.
 
-**Terraform**: CI does not check it. Run `make tf-check` after a change under
-`terraform/`; it needs no access to Azure.
+**Scripts**: CI only lints them with shellcheck. After a change to `setup.sh` or
+`new-upload-key.sh`, run them against a throwaway resource group
+(`HANDOFF_RESOURCE_GROUP=agent-handoff-test`) and delete it afterwards.
 
 ## Pre-commit Setup
 

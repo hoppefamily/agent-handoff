@@ -29,7 +29,7 @@ from markdown_it import MarkdownIt
 CONFIG_FILE = Path.home() / ".config" / "agent-handoff" / "config.json"
 # The first version of the storage API that accepts an expiry on upload.
 API_VERSION = "2023-08-03"
-# Terraform's lifecycle rule deletes everything under this folder after a day.
+# The storage's lifecycle rule deletes everything under this folder after a day.
 FOLDER = "h"
 MIN_TTL = timedelta(minutes=1)
 MAX_TTL = timedelta(hours=24)
