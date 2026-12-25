@@ -12,14 +12,19 @@ sequenceDiagram
     participant Car as Assistant in the car
     participant Bot as Bot in the cloud
     participant Web as Your storage
-    You->>Car: "Ask my bot for issue 42 in my private repo and show it"
+    You->>Car: "Ask my bot for today's report and show it"
     Car->>Bot: passes the request on
-    Bot->>Bot: reads the issue with its own GitHub token
+    Bot->>Bot: gets the data with its own CLI or MCP server
     Bot->>Web: uploads the page, valid for one hour
     Bot-->>Car: returns the address
     Car->>Web: opens it in the browser
     Note over Web: the page deletes itself
 ```
+
+This is for data the assistant cannot reach itself. If it has a connector for your
+service, you do not need a bot in between. A bot with a server of its own can
+install whatever the service needs, such as a command line tool or a local MCP
+server.
 
 The credentials for the data stay with the bot. The receiving side needs nothing
 but the address, so any assistant that can open a web page will do.
@@ -35,10 +40,10 @@ but the address, so any assistant that can open a web page will do.
   upload key
 
 ```console
-$ handoff.py put issue-42.md --ttl 1h
+$ handoff.py put report.md --ttl 1h
 https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
 $ handoff.py get https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
-# Issue 42: Login fails after an update …
+# Report for 24 December …
 ```
 
 `put` turns Markdown into one self-contained page without scripts. The original
@@ -115,8 +120,8 @@ the machine where you ran `make setup`, no variables are needed.
 skills.
 
 The assistant in the car needs no installation. Ask it in one sentence, for
-example: "Ask my bot for issue 42 in my private repo as a page, and open the
-address it returns in the browser."
+example: "Ask my bot for today's report as a page, and open the address it returns
+in the browser."
 
 In a Tesla, Grok can open web pages by voice. Not a Tesla App describes how, and
 what the car needs for it:
