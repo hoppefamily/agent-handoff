@@ -28,11 +28,11 @@ where it is and `uv.lock` alone moves.
 
 `tests.yml` first looks at the files a pull request or push changed and
 runs pytest only if one of them is something pytest reads: the skill, the
-tests, the dependencies or the pytest config. Otherwise it reports green
-without running. The decision is a step inside the job, not a `paths:` filter
-on the trigger, because a required check whose workflow never starts leaves
-the pull request pending for good. Keep the step's file list in line with what
-the suite reads.
+tests, the lifecycle rule, the dependencies or the pytest config. Otherwise
+it reports green without running. The decision is a step inside the job, not
+a `paths:` filter on the trigger, because a required check whose workflow
+never starts leaves the pull request pending for good. Keep the step's file
+list in line with what the suite reads.
 
 Because `pre-commit.yml` runs with `--all-files`, the hooks judge the whole
 repository, not just what a pull request touched. A check added here therefore

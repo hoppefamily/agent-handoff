@@ -29,10 +29,10 @@ from markdown_it import MarkdownIt
 CONFIG_FILE = Path.home() / ".config" / "agent-handoff" / "config.json"
 # The first version of the storage API that accepts an expiry on upload.
 API_VERSION = "2023-08-03"
-# The storage's lifecycle rule deletes everything under this folder after a day.
+# The storage's lifecycle rule deletes everything under this folder after a week.
 FOLDER = "h"
 MIN_TTL = timedelta(minutes=1)
-MAX_TTL = timedelta(hours=24)
+MAX_TTL = timedelta(days=7)
 TIMEOUT_SECONDS = 30
 SOURCE = re.compile(r'<script type="text/plain" id="handoff-source">([A-Za-z0-9+/=]*)</script>')
 
@@ -82,13 +82,19 @@ class HandoffError(Exception):
 
 
 def parse_ttl(text: str) -> timedelta:
-    match = re.fullmatch(r"(\d+)([mh])", text)
+    match = re.fullmatch(r"(\d+)([mhd])", text)
     if match is None:
-        raise argparse.ArgumentTypeError("use minutes or hours, for example 30m or 2h")
+        raise argparse.ArgumentTypeError("use minutes, hours or days, for example 30m, 2h or 3d")
     amount = int(match[1])
-    ttl = timedelta(minutes=amount) if match[2] == "m" else timedelta(hours=amount)
+    unit = match[2]
+    if unit == "m":
+        ttl = timedelta(minutes=amount)
+    elif unit == "h":
+        ttl = timedelta(hours=amount)
+    else:
+        ttl = timedelta(days=amount)
     if not MIN_TTL <= ttl <= MAX_TTL:
-        raise argparse.ArgumentTypeError("must be between 1m and 24h")
+        raise argparse.ArgumentTypeError("must be between 1m and 7d")
     return ttl
 
 
@@ -194,7 +200,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     put_parser = commands.add_parser("put", help="upload a file and print its address")
     put_parser.add_argument("file", help="Markdown or .html file; - reads Markdown from stdin")
-    put_parser.add_argument("--ttl", type=parse_ttl, default="1h", help="1m to 24h, default 1h")
+    put_parser.add_argument("--ttl", type=parse_ttl, default="1h", help="1m to 7d, default 1h")
     get_parser = commands.add_parser("get", help="print what was handed over")
     get_parser.add_argument("url")
     args = parser.parse_args()

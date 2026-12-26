@@ -40,7 +40,7 @@ but the address, so any assistant that can open a web page will do.
   upload key
 
 ```console
-$ handoff.py put report.md --ttl 1h
+$ handoff.py put report.md
 https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
 $ handoff.py get https://handoffab12cd34.z1.web.core.windows.net/h/5f0c9be1a7d24c3f8e6b1d90a4c7f2e2.html
 # Report for 24 December …
@@ -60,9 +60,12 @@ Do not publish passwords, keys, or data that you may not disclose.
 **The upload key** can only create new files. It cannot read, list, overwrite or
 delete.
 
-**Expiry:** every upload carries its own, one minute to 24 hours. A lifecycle
-rule also deletes everything under `h/` after a day, in case another program
-uploads without one.
+**Expiry:** every upload carries its own. The default is one hour. Pass
+`--ttl` to keep a page longer, from one minute to seven days, for example
+`--ttl 8h` or `--ttl 3d`. A lifecycle rule also deletes everything under
+`h/` after seven days, in case another program uploads without an expiry.
+An existing storage account picks up that rule when `make setup` is run
+again.
 
 ## Set up the storage
 
@@ -78,7 +81,8 @@ make setup   # creates the storage, writes ~/.config/agent-handoff/config.json
 It creates one resource group, `agent-handoff`, with one storage account in it, in
 the subscription that `az account show` reports. The default region is
 `germanywestcentral`; for another one, run `HANDOFF_LOCATION=eastus make setup`.
-Running it again changes nothing that works, and keeps the upload key.
+Running it again writes the current settings, including the clean-up rule,
+and keeps the upload key.
 
 The upload key is valid for a year. `make key` issues a new one and revokes all
 earlier ones at once, so every agent then needs the new value.

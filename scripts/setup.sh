@@ -37,7 +37,9 @@ echo "Setting up the website and the clean-up rule"
 az storage blob service-properties update --static-website true --404-document 404.html -o none
 az storage blob upload -c '$web' -n 404.html -f storage/404.html --overwrite --no-progress \
   --content-type 'text/html; charset=utf-8' --content-cache-control no-store -o none
-# The safety net for a file uploaded without an expiry. Rules count in days.
+# The safety net for a file uploaded without an expiry. Rules count in days,
+# so this is as long as the longest --ttl the program accepts (7d). Re-running
+# setup writes the current rule onto an account that already exists.
 az storage account management-policy create --account-name "$account" \
   -g "$HANDOFF_RESOURCE_GROUP" --policy @storage/lifecycle.json -o none
 
