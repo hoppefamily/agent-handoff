@@ -1,13 +1,13 @@
 {
   "rules": [
     {
-      "name": "delete-handoffs-after-one-day",
+      "name": "delete-handoffs-after-seven-days",
       "enabled": true,
       "type": "Lifecycle",
       "definition": {
         "filters": { "blobTypes": ["blockBlob"], "prefixMatch": ["$web/h/"] },
         "actions": {
-          "baseBlob": { "delete": { "daysAfterCreationGreaterThan": 1 } }
+          "baseBlob": { "delete": { "daysAfterCreationGreaterThan": 7 } }
         }
       }
     }

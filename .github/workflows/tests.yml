@@ -24,9 +24,9 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        # What the test suite reads: the skill, the tests, and the
-        # dependencies and config that install and configure pytest.
-        PATTERN='^(skills/|tests/|pyproject\.toml|pytest\.ini|uv\.lock|\.github/workflows/tests\.yml)'
+        # What the test suite reads: the skill, the tests, the lifecycle
+        # rule, and the dependencies and config that install and configure pytest.
+        PATTERN='^(skills/|tests/|storage/lifecycle\.json|pyproject\.toml|pytest\.ini|uv\.lock|\.github/workflows/tests\.yml)'
         case "${{ github.event_name }}" in
           pull_request)
             FILES="$(gh api --paginate \

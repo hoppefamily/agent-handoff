@@ -59,6 +59,10 @@ def test_markdown_comes_back_unchanged(storage, run, tmp_path: Path) -> None:
     assert run("get", out.strip())[1] == text + "\n"
 
 
+def expiry_headers(request: urllib.request.Request) -> dict[str, str]:
+    return {name.lower(): value for name, value in request.header_items()}
+
+
 def test_upload_expires_and_never_overwrites(storage, run, tmp_path: Path) -> None:
     file = tmp_path / "note.md"
     file.write_text("Text")
@@ -66,11 +70,31 @@ def test_upload_expires_and_never_overwrites(storage, run, tmp_path: Path) -> No
     request = storage[url]
     assert request.method == "PUT"
     assert request.full_url.endswith("?si=upload&sig=SECRET")
-    headers = {name.lower(): value for name, value in request.header_items()}
+    headers = expiry_headers(request)
     assert headers["x-ms-expiry-option"] == "RelativeToNow"
     assert headers["x-ms-expiry-time"] == "1800000"
     assert headers["x-ms-blob-cache-control"] == "no-store"
     assert headers["if-none-match"] == "*"
+
+
+def test_default_ttl_is_one_hour(storage, run, tmp_path: Path) -> None:
+    file = tmp_path / "note.md"
+    file.write_text("Text")
+    url = run("put", str(file))[1].strip()
+    assert expiry_headers(storage[url])["x-ms-expiry-time"] == "3600000"
+
+
+@pytest.mark.parametrize(
+    ("ttl", "milliseconds"),
+    [("2h", "7200000"), ("8h", "28800000"), ("1d", "86400000"), ("7d", "604800000")],
+)
+def test_longer_ttl_is_sent_on_upload(
+    storage, run, tmp_path: Path, ttl: str, milliseconds: str
+) -> None:
+    file = tmp_path / "note.md"
+    file.write_text("Text")
+    url = run("put", str(file), "--ttl", ttl)[1].strip()
+    assert expiry_headers(storage[url])["x-ms-expiry-time"] == milliseconds
 
 
 def test_html_is_uploaded_unchanged(storage, run, tmp_path: Path) -> None:
@@ -156,7 +180,7 @@ def test_half_an_environment_is_refused(monkeypatch: pytest.MonkeyPatch) -> None
         handoff.load_config()
 
 
-@pytest.mark.parametrize("text", ["0m", "25h", "1d", "60", "-5m"])
+@pytest.mark.parametrize("text", ["0m", "0d", "8d", "169h", "60", "-5m", "1w"])
 def test_ttl_outside_the_limits_is_refused(text: str) -> None:
     with pytest.raises(handoff.argparse.ArgumentTypeError):
         handoff.parse_ttl(text)
@@ -164,4 +188,19 @@ def test_ttl_outside_the_limits_is_refused(text: str) -> None:
 
 def test_ttl_limits() -> None:
     assert handoff.parse_ttl("1m") == timedelta(minutes=1)
+    assert handoff.parse_ttl("1h") == timedelta(hours=1)
     assert handoff.parse_ttl("24h") == timedelta(hours=24)
+    assert handoff.parse_ttl("1d") == timedelta(days=1)
+    assert handoff.parse_ttl("7d") == timedelta(days=7)
+
+
+def test_lifecycle_keeps_the_longest_ttl() -> None:
+    policy = json.loads(
+        (Path(__file__).resolve().parents[1] / "storage" / "lifecycle.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    days = policy["rules"][0]["definition"]["actions"]["baseBlob"]["delete"][
+        "daysAfterCreationGreaterThan"
+    ]
+    assert timedelta(days=days) >= handoff.MAX_TTL

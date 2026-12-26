@@ -30,13 +30,15 @@ it contains the key.
 ## Publish
 
 1. Write a Markdown file, starting with one level-1 heading, which becomes the page title.
-1. Upload it: `uv run --script handoff.py put page.md --ttl 1h`
+1. Upload it: `uv run --script handoff.py put page.md`
 1. Answer with one short sentence and the printed address on a line of its own,
    complete and unchanged. Do not shorten it, put it behind link text, or repeat
    the page's content.
 
-`--ttl` takes `1m` to `24h`; the default is one hour. A finished `.html` file is
-uploaded unchanged.
+The page stays available for one hour unless a longer time is needed. Then pass
+`--ttl`, from `1m` to `7d`, for example `--ttl 8h` or `--ttl 3d`. Use a longer
+value only when the user asks for it, or when the page must still be there after
+an hour. A finished `.html` file is uploaded unchanged.
 
 **Write for the screen it is read on.** Put the answer first. In a car or on a
 phone, keep it to what fits on one or two screens, and use tables of at most
